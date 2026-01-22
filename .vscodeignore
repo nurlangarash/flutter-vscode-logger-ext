@@ -1,0 +1,10 @@
+**/.git
+**/*.git
+**/node_modules
+out/test
+src
+.vscode-test
+.eslintrc.js
+tsconfig.json
+**/*.map
+**/*.ts

@@ -1,0 +1,169 @@
+{
+  "name": "flutter-vscode-logger-ext",
+  "displayName": "Flutter VSCode Logger",
+  "description": "Real-time log viewer for Flutter applications with structured logging support",
+  "version": "1.0.0",
+  "publisher": "nurlangarash",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nurlangarash/flutter-vscode-logger-ext"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#1E1E1E",
+    "theme": "dark"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Debuggers",
+    "Other"
+  ],
+  "keywords": [
+    "flutter",
+    "dart",
+    "logger",
+    "logs",
+    "debugging"
+  ],
+  "activationEvents": [
+    "onDebug"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "flutterLogger.startServer",
+        "title": "Flutter Logger: Start Listening",
+        "icon": "$(play)"
+      },
+      {
+        "command": "flutterLogger.stopServer",
+        "title": "Flutter Logger: Stop Listening",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "flutterLogger.clearLogs",
+        "title": "Flutter Logger: Clear Logs",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "flutterLogger.showLogs",
+        "title": "Flutter Logger: Show Logs Panel",
+        "icon": "$(output)"
+      },
+      {
+        "command": "flutterLogger.filterByLevel",
+        "title": "Flutter Logger: Filter by Level",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "flutterLogger.searchLogs",
+        "title": "Flutter Logger: Search Logs",
+        "icon": "$(search)"
+      },
+      {
+        "command": "flutterLogger.exportLogs",
+        "title": "Flutter Logger: Export Logs",
+        "icon": "$(export)"
+      },
+      {
+        "command": "flutterLogger.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "flutter-logger",
+          "title": "Flutter Logger",
+          "icon": "$(output)"
+        }
+      ]
+    },
+    "views": {
+      "flutter-logger": [
+        {
+          "id": "flutterLoggerLogs",
+          "name": "Logs"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "flutterLogger.startServer",
+          "when": "view == flutterLoggerLogs && !flutterLogger.serverRunning",
+          "group": "navigation"
+        },
+        {
+          "command": "flutterLogger.stopServer",
+          "when": "view == flutterLoggerLogs && flutterLogger.serverRunning",
+          "group": "navigation"
+        },
+        {
+          "command": "flutterLogger.clearLogs",
+          "when": "view == flutterLoggerLogs",
+          "group": "navigation"
+        },
+        {
+          "command": "flutterLogger.filterByLevel",
+          "when": "view == flutterLoggerLogs",
+          "group": "navigation"
+        },
+        {
+          "command": "flutterLogger.searchLogs",
+          "when": "view == flutterLoggerLogs",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Flutter Logger",
+      "properties": {
+        "flutterLogger.maxLogs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Maximum number of logs to keep in memory"
+        },
+        "flutterLogger.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically start listening when VS Code opens"
+        },
+        "flutterLogger.showTimestamp": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show timestamp in log entries"
+        },
+        "flutterLogger.colorize": {
+          "type": "boolean",
+          "default": true,
+          "description": "Colorize log entries based on level"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "@vscode/test-electron": "^2.3.8",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.2",
+    "vsce": "^2.15.0"
+  }
+}
