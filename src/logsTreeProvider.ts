@@ -42,23 +42,42 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
 
     getChildren(element?: LogTreeItem): Thenable<LogTreeItem[]> {
         if (element) {
+            const children: LogTreeItem[] = [];
+
+            // Show extra data as formatted JSON
+            if (element.log?.extra && Object.keys(element.log.extra).length > 0) {
+                const formattedJson = JSON.stringify(element.log.extra, null, 2);
+                const lines = formattedJson.split('\n');
+                lines.forEach((line) => {
+                    children.push(
+                        new LogTreeItem(
+                            line,
+                            '',
+                            vscode.TreeItemCollapsibleState.None,
+                            undefined,
+                            'extra'
+                        )
+                    );
+                });
+            }
+
             // Show stack trace as children
             if (element.log?.stackTrace) {
                 const lines = element.log.stackTrace.split('\n').filter((l) => l.trim());
-                return Promise.resolve(
-                    lines.map(
-                        (line) =>
-                            new LogTreeItem(
-                                line.trim(),
-                                '',
-                                vscode.TreeItemCollapsibleState.None,
-                                undefined,
-                                'stacktrace'
-                            )
-                    )
-                );
+                lines.forEach((line) => {
+                    children.push(
+                        new LogTreeItem(
+                            line.trim(),
+                            '',
+                            vscode.TreeItemCollapsibleState.None,
+                            undefined,
+                            'stacktrace'
+                        )
+                    );
+                });
             }
-            return Promise.resolve([]);
+
+            return Promise.resolve(children);
         }
 
         if (!this.logListener.listening) {
@@ -97,7 +116,7 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
                 .slice()
                 .reverse()
                 .map((log) => {
-                    const hasStackTrace = !!log.stackTrace;
+                    const hasChildren = !!log.stackTrace || (log.extra && Object.keys(log.extra).length > 0);
                     const config = vscode.workspace.getConfiguration('flutterLogger');
                     const showTimestamp = config.get('showTimestamp', true);
 
@@ -114,7 +133,7 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
                     return new LogTreeItem(
                         label,
                         log.appName,
-                        hasStackTrace
+                        hasChildren
                             ? vscode.TreeItemCollapsibleState.Collapsed
                             : vscode.TreeItemCollapsibleState.None,
                         log,
@@ -131,7 +150,7 @@ export class LogTreeItem extends vscode.TreeItem {
         public readonly description: string,
         public readonly collapsibleState: vscode.TreeItemCollapsibleState,
         public readonly log: LogEntry | undefined,
-        public readonly type: 'log' | 'stacktrace' | 'info'
+        public readonly type: 'log' | 'stacktrace' | 'info' | 'extra'
     ) {
         super(label, collapsibleState);
         this.tooltip = this.getTooltip();
@@ -142,7 +161,6 @@ export class LogTreeItem extends vscode.TreeItem {
             const colorize = config.get('colorize', true);
 
             if (colorize) {
-                // Use theme colors based on log level
                 switch (log.level) {
                     case LogLevel.Debug:
                         this.iconPath = new vscode.ThemeIcon(
@@ -178,6 +196,8 @@ export class LogTreeItem extends vscode.TreeItem {
             }
         } else if (type === 'stacktrace') {
             this.iconPath = new vscode.ThemeIcon('symbol-method');
+        } else if (type === 'extra') {
+            this.iconPath = new vscode.ThemeIcon('json');
         } else if (type === 'info') {
             this.iconPath = new vscode.ThemeIcon('info');
         }
