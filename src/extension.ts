@@ -11,6 +11,13 @@ let logsTreeProvider: LogsTreeProvider;
 export function activate(context: vscode.ExtensionContext) {
     console.log('Flutter Logger extension is now active!');
 
+    // Initialize context to prevent duplicate buttons - set initial state
+    vscode.commands.executeCommand(
+        'setContext',
+        'flutterLogger.serverRunning',
+        false
+    );
+
     // Initialize log listener
     logListener = new LogListener();
 
@@ -163,17 +170,6 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
 
-    // Auto-start listening if configured
-    const config = vscode.workspace.getConfiguration('flutterLogger');
-    if (config.get('autoStart', true)) {
-        logListener.start();
-        vscode.commands.executeCommand(
-            'setContext',
-            'flutterLogger.serverRunning',
-            true
-        );
-    }
-
     // Update context when state changes
     logListener.onStateChanged((listening) => {
         vscode.commands.executeCommand(
@@ -182,6 +178,20 @@ export function activate(context: vscode.ExtensionContext) {
             listening
         );
     });
+
+    // Auto-start listening if configured
+    const config = vscode.workspace.getConfiguration('flutterLogger');
+    if (config.get('autoStart', true)) {
+        // Small delay to ensure extension is fully loaded
+        setTimeout(() => {
+            logListener.start();
+            vscode.commands.executeCommand(
+                'setContext',
+                'flutterLogger.serverRunning',
+                true
+            );
+        }, 100);
+    }
 
     // Register all disposables
     context.subscriptions.push(
