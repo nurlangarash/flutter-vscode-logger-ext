@@ -2,7 +2,7 @@
   "name": "flutter-vscode-logger-ext",
   "displayName": "Flutter VSCode Logger",
   "description": "Real-time log viewer for Flutter applications with structured logging support",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "nurlangarash",
   "repository": {
     "type": "git",
@@ -29,7 +29,7 @@
     "debugging"
   ],
   "activationEvents": [
-    "onDebug"
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -52,7 +52,7 @@
       {
         "command": "flutterLogger.showLogs",
         "title": "Flutter Logger: Show Logs Panel",
-        "icon": "$(output)"
+        "icon": "$(list-unordered)"
       },
       {
         "command": "flutterLogger.filterByLevel",
@@ -80,7 +80,7 @@
         {
           "id": "flutter-logger",
           "title": "Flutter Logger",
-          "icon": "$(output)"
+          "icon": "images/icon.svg"
         }
       ]
     },
@@ -96,12 +96,12 @@
       "view/title": [
         {
           "command": "flutterLogger.startServer",
-          "when": "view == flutterLoggerLogs && !flutterLogger.serverRunning",
+          "when": "view == flutterLoggerLogs && flutterLogger.serverRunning != true",
           "group": "navigation@1"
         },
         {
           "command": "flutterLogger.stopServer",
-          "when": "view == flutterLoggerLogs && flutterLogger.serverRunning",
+          "when": "view == flutterLoggerLogs && flutterLogger.serverRunning == true",
           "group": "navigation@1"
         },
         {

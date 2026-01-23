@@ -35,25 +35,43 @@ export class LogListener implements vscode.Disposable {
 
         this.isListening = true;
 
-        // Listen to debug console output
+        // Listen to debug console output via debug adapter tracker
+        // This is the primary way to intercept logs from Flutter apps
         const debugOutputListener = vscode.debug.registerDebugAdapterTrackerFactory('*', {
-            createDebugAdapterTracker: () => ({
-                onDidSendMessage: (message: DebugProtocolMessage) => {
-                    this.handleDebugMessage(message);
-                },
-            }),
+            createDebugAdapterTracker: (session: vscode.DebugSession) => {
+                // Only track Dart/Flutter debug sessions
+                if (session.type !== 'dart' && session.type !== 'flutter') {
+                    return undefined;
+                }
+                
+                return {
+                    onDidSendMessage: (message: DebugProtocolMessage) => {
+                        this.handleDebugMessage(message);
+                    },
+                };
+            },
         });
 
         this.disposables.push(debugOutputListener);
 
-        // Also listen to output channel events (for non-debug scenarios)
-        const outputListener = vscode.debug.onDidReceiveDebugSessionCustomEvent((e) => {
-            if (e.event === 'output') {
-                this.parseOutput(e.body?.output || '');
+        // Also listen to debug session custom events
+        const customEventListener = vscode.debug.onDidReceiveDebugSessionCustomEvent((e) => {
+            if (e.event === 'dart.log' || e.event === 'output') {
+                const output = e.body?.message || e.body?.output || '';
+                this.parseOutput(output);
             }
         });
 
-        this.disposables.push(outputListener);
+        this.disposables.push(customEventListener);
+
+        // Listen to debug console append events via output channel
+        // This catches logs that might be sent differently
+        const debugConsoleListener = vscode.debug.onDidStartDebugSession(() => {
+            // Re-register tracker when debug session starts
+            this._onStateChanged.fire(true);
+        });
+
+        this.disposables.push(debugConsoleListener);
 
         this._onStateChanged.fire(true);
         vscode.window.showInformationMessage('Flutter Logger: Listening for logs...');
@@ -64,16 +82,25 @@ export class LogListener implements vscode.Disposable {
         this.disposables.forEach((d) => d.dispose());
         this.disposables = [];
         this._onStateChanged.fire(false);
+        vscode.window.showInformationMessage('Flutter Logger: Stopped listening');
     }
 
     private handleDebugMessage(message: DebugProtocolMessage): void {
         if (message.type === 'event' && message.event === 'output') {
-            const output = (message as OutputEventMessage).body?.output || '';
+            const outputMessage = message as OutputEventMessage;
+            const output = outputMessage.body?.output || '';
+            
+            // Process ALL output - don't filter by category
+            // The LOG_TAG will identify our logs
             this.parseOutput(output);
         }
     }
 
     private parseOutput(output: string): void {
+        if (!output) {
+            return;
+        }
+
         // Split output into lines and process each
         const lines = output.split('\n');
         for (const line of lines) {
@@ -92,7 +119,32 @@ export class LogListener implements vscode.Disposable {
                 return;
             }
 
-            const jsonStr = line.substring(tagIndex + LOG_TAG.length);
+            // Get everything after the tag
+            let jsonStr = line.substring(tagIndex + LOG_TAG.length);
+            
+            // Clean up any trailing characters that might be added by the debug adapter
+            // Sometimes there are extra characters or whitespace
+            jsonStr = jsonStr.trim();
+            
+            // Find the end of JSON object (handle nested braces)
+            let braceCount = 0;
+            let jsonEnd = -1;
+            for (let i = 0; i < jsonStr.length; i++) {
+                if (jsonStr[i] === '{') {
+                    braceCount++;
+                } else if (jsonStr[i] === '}') {
+                    braceCount--;
+                    if (braceCount === 0) {
+                        jsonEnd = i + 1;
+                        break;
+                    }
+                }
+            }
+            
+            if (jsonEnd > 0) {
+                jsonStr = jsonStr.substring(0, jsonEnd);
+            }
+
             const raw: RawLogMessage = JSON.parse(jsonStr);
 
             if (raw.type === 'appInfo') {
@@ -102,8 +154,9 @@ export class LogListener implements vscode.Disposable {
             } else if (raw.type === 'clear') {
                 this.clearLogs();
             }
-        } catch {
-            // Ignore parse errors - not all lines are logs
+        } catch (error) {
+            // Log parse errors for debugging (but don't show to user)
+            console.log('Flutter Logger: Failed to parse log line:', error);
         }
     }
 
