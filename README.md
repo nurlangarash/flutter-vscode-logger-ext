@@ -10,6 +10,7 @@ A VS Code extension for viewing Flutter application logs in real-time.
 - Export logs to JSON or text files
 - Tag support for log categorization
 - Expandable stack traces for error logs
+- Extra metadata displayed as formatted JSON
 - No network configuration required
 
 ## Installation
@@ -23,7 +24,7 @@ Search for "Flutter VSCode Logger" in VS Code Extensions or install directly:
 ### From VSIX
 
 ```bash
-code --install-extension flutter-vscode-logger-ext-1.0.0.vsix
+code --install-extension flutter-vscode-logger-ext-1.0.1.vsix
 ```
 
 ## Flutter Package
@@ -40,7 +41,7 @@ GitHub: [flutter-vscode-logger](https://github.com/nurlangarash/flutter-vscode-l
 
 ```yaml
 dependencies:
-  flutter_vscode_logger: ^1.0.0
+  flutter_vscode_logger: ^1.0.1
 ```
 
 2. Initialize in your app:
@@ -68,6 +69,9 @@ logger.info('Info message');
 logger.warning('Warning message');
 logger.error('Error message', error: e, stackTrace: stackTrace);
 logger.fatal('Fatal error');
+
+// With extra metadata (shown as formatted JSON)
+logger.info('Purchase completed', extra: {'orderId': '123', 'amount': 99.99});
 ```
 
 ## Usage
@@ -76,6 +80,7 @@ logger.fatal('Fatal error');
 2. Run your app in debug mode (F5)
 3. Open the Flutter Logger panel from the Activity Bar
 4. Logs appear automatically as your app runs
+5. Click on log entries with extra data to see formatted JSON
 
 ## Commands
 
