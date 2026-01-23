@@ -8,11 +8,12 @@ import { LogsTreeProvider } from './logsTreeProvider';
 let logListener: LogListener;
 let logsTreeProvider: LogsTreeProvider;
 
-export function activate(context: vscode.ExtensionContext) {
+export async function activate(context: vscode.ExtensionContext) {
     console.log('Flutter Logger extension is now active!');
 
     // Initialize context to prevent duplicate buttons - set initial state
-    vscode.commands.executeCommand(
+    // MUST await to prevent race condition where both buttons appear
+    await vscode.commands.executeCommand(
         'setContext',
         'flutterLogger.serverRunning',
         false

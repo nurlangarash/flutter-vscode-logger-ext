@@ -89,12 +89,10 @@ export class LogListener implements vscode.Disposable {
         if (message.type === 'event' && message.event === 'output') {
             const outputMessage = message as OutputEventMessage;
             const output = outputMessage.body?.output || '';
-            const category = outputMessage.body?.category;
             
-            // Process stdout and console output categories
-            if (category === 'stdout' || category === 'console' || !category) {
-                this.parseOutput(output);
-            }
+            // Process ALL output - don't filter by category
+            // The LOG_TAG will identify our logs
+            this.parseOutput(output);
         }
     }
 

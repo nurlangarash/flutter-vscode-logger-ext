@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.2] - 2025-01-23
+
+### Fixed
+
+- Fixed duplicate start/stop buttons appearing simultaneously
+- Improved extension activation with proper async handling
+- Better state management for server running context
+
+### Improved
+
+- Log listener now properly handles debug session events
+- More reliable log parsing from Flutter debug output
+
 ## [1.0.1] - 2025-01-23
 
 ### Fixed
