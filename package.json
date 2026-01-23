@@ -2,7 +2,7 @@
   "name": "flutter-vscode-logger-ext",
   "displayName": "Flutter VSCode Logger",
   "description": "Real-time log viewer for Flutter applications with structured logging support",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "publisher": "nurlangarash",
   "repository": {
     "type": "git",
@@ -29,6 +29,7 @@
     "debugging"
   ],
   "activationEvents": [
+    "onView:flutterLoggerLogs",
     "onStartupFinished"
   ],
   "main": "./out/extension.js",
@@ -73,6 +74,45 @@
         "command": "flutterLogger.refresh",
         "title": "Refresh",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "flutterLogger.showLogDetail",
+        "title": "Flutter Logger: Show Log Details"
+      },
+      {
+        "command": "flutterLogger.copyLog",
+        "title": "Copy Log (JSON)",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "flutterLogger.copyMessage",
+        "title": "Copy Message",
+        "icon": "$(clippy)"
+      },
+      {
+        "command": "flutterLogger.showStats",
+        "title": "Flutter Logger: Show Statistics",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "flutterLogger.filterByTag",
+        "title": "Flutter Logger: Filter by Tag",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "flutterLogger.showErrorsOnly",
+        "title": "Flutter Logger: Show Errors Only",
+        "icon": "$(error)"
+      },
+      {
+        "command": "flutterLogger.showWarningsAndAbove",
+        "title": "Flutter Logger: Show Warnings and Above",
+        "icon": "$(warning)"
+      },
+      {
+        "command": "flutterLogger.resetFilters",
+        "title": "Flutter Logger: Reset All Filters",
+        "icon": "$(clear-all)"
       }
     ],
     "viewsContainers": {
@@ -118,6 +158,53 @@
           "command": "flutterLogger.searchLogs",
           "when": "view == flutterLoggerLogs",
           "group": "navigation@4"
+        },
+        {
+          "command": "flutterLogger.showStats",
+          "when": "view == flutterLoggerLogs",
+          "group": "navigation@5"
+        },
+        {
+          "command": "flutterLogger.exportLogs",
+          "when": "view == flutterLoggerLogs",
+          "group": "overflow@1"
+        },
+        {
+          "command": "flutterLogger.filterByTag",
+          "when": "view == flutterLoggerLogs",
+          "group": "overflow@2"
+        },
+        {
+          "command": "flutterLogger.showErrorsOnly",
+          "when": "view == flutterLoggerLogs",
+          "group": "overflow@3"
+        },
+        {
+          "command": "flutterLogger.showWarningsAndAbove",
+          "when": "view == flutterLoggerLogs",
+          "group": "overflow@4"
+        },
+        {
+          "command": "flutterLogger.resetFilters",
+          "when": "view == flutterLoggerLogs",
+          "group": "overflow@5"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "flutterLogger.copyLog",
+          "when": "view == flutterLoggerLogs && viewItem == log",
+          "group": "copy@1"
+        },
+        {
+          "command": "flutterLogger.copyMessage",
+          "when": "view == flutterLoggerLogs && viewItem == log",
+          "group": "copy@2"
+        },
+        {
+          "command": "flutterLogger.showLogDetail",
+          "when": "view == flutterLoggerLogs && viewItem == log",
+          "group": "navigation@1"
         }
       ]
     },
@@ -143,6 +230,21 @@
           "type": "boolean",
           "default": true,
           "description": "Colorize log entries based on level"
+        },
+        "flutterLogger.compactMode": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show logs in compact mode (shorter messages)"
+        },
+        "flutterLogger.timestampFormat": {
+          "type": "string",
+          "enum": [
+            "time",
+            "datetime",
+            "relative"
+          ],
+          "default": "time",
+          "description": "Timestamp display format"
         }
       }
     }

@@ -41,46 +41,15 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
     }
 
     getChildren(element?: LogTreeItem): Thenable<LogTreeItem[]> {
+        // No children - all details shown in detail panel when clicked
         if (element) {
-            const children: LogTreeItem[] = [];
-
-            // Show extra data as formatted JSON
-            if (element.log?.extra && Object.keys(element.log.extra).length > 0) {
-                const formattedJson = JSON.stringify(element.log.extra, null, 2);
-                const lines = formattedJson.split('\n');
-                lines.forEach((line) => {
-                    children.push(
-                        new LogTreeItem(
-                            line,
-                            '',
-                            vscode.TreeItemCollapsibleState.None,
-                            undefined,
-                            'extra'
-                        )
-                    );
-                });
-            }
-
-            // Show stack trace as children
-            if (element.log?.stackTrace) {
-                const lines = element.log.stackTrace.split('\n').filter((l) => l.trim());
-                lines.forEach((line) => {
-                    children.push(
-                        new LogTreeItem(
-                            line.trim(),
-                            '',
-                            vscode.TreeItemCollapsibleState.None,
-                            undefined,
-                            'stacktrace'
-                        )
-                    );
-                });
-            }
-
-            return Promise.resolve(children);
+            return Promise.resolve([]);
         }
 
-        if (!this.logListener.listening) {
+        const isListening = this.logListener.listening;
+        console.log('LogsTreeProvider.getChildren: isListening =', isListening);
+
+        if (!isListening) {
             return Promise.resolve([
                 new LogTreeItem(
                     'Not listening - click play to start',
@@ -99,9 +68,12 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
         });
 
         if (logs.length === 0) {
+            const message = this.searchTerm || this.filterLevel > LogLevel.Debug
+                ? 'No logs match the current filters'
+                : 'No logs yet - run your Flutter app';
             return Promise.resolve([
                 new LogTreeItem(
-                    'No logs yet - run your Flutter app',
+                    message,
                     '',
                     vscode.TreeItemCollapsibleState.None,
                     undefined,
@@ -110,37 +82,74 @@ export class LogsTreeProvider implements vscode.TreeDataProvider<LogTreeItem> {
             ]);
         }
 
+        const config = vscode.workspace.getConfiguration('flutterLogger');
+        const showTimestamp = config.get('showTimestamp', true);
+        const compactMode = config.get('compactMode', false);
+        const timestampFormat = config.get('timestampFormat', 'time') as string;
+
         // Show logs in reverse order (newest first)
         return Promise.resolve(
             logs
                 .slice()
                 .reverse()
                 .map((log) => {
-                    const hasChildren = !!log.stackTrace || (log.extra && Object.keys(log.extra).length > 0);
-                    const config = vscode.workspace.getConfiguration('flutterLogger');
-                    const showTimestamp = config.get('showTimestamp', true);
-
                     let label = '';
+
                     if (showTimestamp) {
-                        label = `[${log.timestamp.toLocaleTimeString()}] `;
+                        const timestamp = log.timestamp instanceof Date
+                            ? log.timestamp
+                            : new Date(log.timestamp);
+
+                        switch (timestampFormat) {
+                            case 'relative':
+                                label = `[${this.getRelativeTime(timestamp)}] `;
+                                break;
+                            case 'datetime':
+                                label = `[${timestamp.toLocaleString()}] `;
+                                break;
+                            default: // 'time'
+                                label = `[${timestamp.toLocaleTimeString()}] `;
+                                break;
+                        }
                     }
+
                     label += `${log.emoji} `;
+
                     if (log.tag) {
                         label += `[${log.tag}] `;
                     }
-                    label += log.message;
+
+                    let message = log.message;
+                    if (compactMode && message.length > 80) {
+                        message = message.substring(0, 77) + '...';
+                    }
+                    label += message;
+
+                    // Create description with additional info
+                    const description = log.appName;
 
                     return new LogTreeItem(
                         label,
-                        log.appName,
-                        hasChildren
-                            ? vscode.TreeItemCollapsibleState.Collapsed
-                            : vscode.TreeItemCollapsibleState.None,
+                        description,
+                        vscode.TreeItemCollapsibleState.None,
                         log,
                         'log'
                     );
                 })
         );
+    }
+
+    private getRelativeTime(date: Date): string {
+        const now = new Date();
+        const diff = now.getTime() - date.getTime();
+        const seconds = Math.floor(diff / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+
+        if (seconds < 60) return 'now';
+        if (minutes < 60) return `${minutes}m`;
+        if (hours < 24) return `${hours}h`;
+        return `${Math.floor(hours / 24)}d`;
     }
 }
 
@@ -156,7 +165,14 @@ export class LogTreeItem extends vscode.TreeItem {
         this.tooltip = this.getTooltip();
         this.contextValue = type;
 
+        // Add click handler to open detail panel for log items
         if (type === 'log' && log) {
+            this.command = {
+                command: 'flutterLogger.showLogDetail',
+                title: 'Show Log Details',
+                arguments: [log],
+            };
+
             const config = vscode.workspace.getConfiguration('flutterLogger');
             const colorize = config.get('colorize', true);
 
@@ -194,6 +210,11 @@ export class LogTreeItem extends vscode.TreeItem {
                         break;
                 }
             }
+
+            // Add indicators for extra data and stack trace
+            if (log.stackTrace || (log.extra && Object.keys(log.extra).length > 0)) {
+                this.resourceUri = vscode.Uri.parse(`flutter-log:${log.stackTrace ? 'stacktrace' : ''}${log.extra ? 'extra' : ''}`);
+            }
         } else if (type === 'stacktrace') {
             this.iconPath = new vscode.ThemeIcon('symbol-method');
         } else if (type === 'extra') {
@@ -203,27 +224,48 @@ export class LogTreeItem extends vscode.TreeItem {
         }
     }
 
-    private getTooltip(): string {
+    private getTooltip(): vscode.MarkdownString | string {
         if (!this.log) {
             return this.label;
         }
 
-        const parts = [
-            `Level: ${LogLevelNames[this.log.level]}`,
-            `Time: ${this.log.timestamp.toLocaleString()}`,
-            `App: ${this.log.appName}`,
-        ];
+        const timestamp = this.log.timestamp instanceof Date
+            ? this.log.timestamp
+            : new Date(this.log.timestamp);
+
+        const md = new vscode.MarkdownString();
+        md.isTrusted = true;
+
+        // Header with level badge
+        const levelColors: Record<number, string> = {
+            [LogLevel.Debug]: '$(debug) Debug',
+            [LogLevel.Info]: '$(info) Info',
+            [LogLevel.Warning]: '$(warning) Warning',
+            [LogLevel.Error]: '$(error) Error',
+            [LogLevel.Fatal]: '$(flame) Fatal',
+        };
+
+        md.appendMarkdown(`### ${levelColors[this.log.level]}\n\n`);
+        md.appendMarkdown(`**Time:** ${timestamp.toLocaleString()}\n\n`);
+        md.appendMarkdown(`**App:** ${this.log.appName}\n\n`);
 
         if (this.log.tag) {
-            parts.push(`Tag: ${this.log.tag}`);
+            md.appendMarkdown(`**Tag:** \`${this.log.tag}\`\n\n`);
         }
 
-        parts.push('', `Message: ${this.log.message}`);
+        md.appendMarkdown(`---\n\n`);
+        md.appendMarkdown(`**Message:**\n\`\`\`\n${this.log.message}\n\`\`\`\n\n`);
 
-        if (this.log.extra) {
-            parts.push('', `Extra: ${JSON.stringify(this.log.extra, null, 2)}`);
+        if (this.log.extra && Object.keys(this.log.extra).length > 0) {
+            md.appendMarkdown(`**Extra Data:** $(json) Included\n\n`);
         }
 
-        return parts.join('\n');
+        if (this.log.stackTrace) {
+            md.appendMarkdown(`**Stack Trace:** $(symbol-method) Included\n\n`);
+        }
+
+        md.appendMarkdown(`---\n*Click to view details*`);
+
+        return md;
     }
 }

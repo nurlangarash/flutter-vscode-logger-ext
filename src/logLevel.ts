@@ -7,15 +7,15 @@ export enum LogLevel {
     Fatal = 4,
 }
 
-export const LogLevelNames: Record<LogLevel, string> = {
-    [LogLevel.Debug]: 'DEBUG',
-    [LogLevel.Info]: 'INFO',
-    [LogLevel.Warning]: 'WARNING',
-    [LogLevel.Error]: 'ERROR',
-    [LogLevel.Fatal]: 'FATAL',
+export const LogLevelNames: Record<number, string> = {
+    [LogLevel.Debug]: 'Debug',
+    [LogLevel.Info]: 'Info',
+    [LogLevel.Warning]: 'Warning',
+    [LogLevel.Error]: 'Error',
+    [LogLevel.Fatal]: 'Fatal',
 };
 
-export const LogLevelEmojis: Record<LogLevel, string> = {
+export const LogLevelEmojis: Record<number, string> = {
     [LogLevel.Debug]: '🔍',
     [LogLevel.Info]: 'ℹ️',
     [LogLevel.Warning]: '⚠️',
@@ -23,7 +23,7 @@ export const LogLevelEmojis: Record<LogLevel, string> = {
     [LogLevel.Fatal]: '💀',
 };
 
-export const LogLevelColors: Record<LogLevel, string> = {
+export const LogLevelColors: Record<number, string> = {
     [LogLevel.Debug]: '#808080',
     [LogLevel.Info]: '#2196F3',
     [LogLevel.Warning]: '#FF9800',

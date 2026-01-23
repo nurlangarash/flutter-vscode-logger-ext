@@ -29,11 +29,14 @@ export class LogListener implements vscode.Disposable {
     }
 
     start(): void {
+        console.log('LogListener.start() called, isListening =', this.isListening);
         if (this.isListening) {
+            console.log('LogListener: Already listening, returning');
             return;
         }
 
         this.isListening = true;
+        console.log('LogListener: Set isListening to true');
 
         // Listen to debug console output via debug adapter tracker
         // This is the primary way to intercept logs from Flutter apps
